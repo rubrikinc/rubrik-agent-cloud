@@ -1,0 +1,8 @@
+# Build output of build_bundle.sh.
+dist/
+# Local Azure sign-in config.
+.Azure/
+# Run reports; they hold tenant, environment and app IDs.
+rac-onboarding-*.csv
+rac-onboarding-*.summary.txt
+rac-toolblocking-*.csv
