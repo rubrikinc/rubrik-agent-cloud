@@ -111,7 +111,8 @@ class RubrikPolicyPlugin(BasePlugin):
     ``fail_open``.  Misconfiguration raises instead: an unknown or invalid
     constructor argument raises at construction, and a missing
     ``RUBRIK_WEBHOOK_URL`` (when ``webhook_url`` is not passed) raises
-    ``RuntimeError`` at the first callback.
+    ``RuntimeError`` at the first callback.  An unrecognized
+    ``RUBRIK_POLICY_FAIL_OPEN`` raises when the client is built.
 
     Without ``webhook_url``, the client is built on first use so the plugin
     can be created locally (for cloudpickle) without ``RUBRIK_WEBHOOK_URL``.

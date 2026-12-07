@@ -366,6 +366,18 @@ class TestToolCalls:
             assert any("policy check unavailable" in t for t in _texts(events))
 
     @respx.mock
+    @pytest.mark.parametrize("value", ["0", "no", "off", "False "])
+    async def test_fail_closed_from_env_on_error(self, monkeypatch, value):
+        monkeypatch.setenv("RUBRIK_POLICY_FAIL_OPEN", value)
+        respx.post(RESPONSE_ENDPOINT).mock(side_effect=httpx.ConnectError("refused"))
+        respx.post(PROMPT_ENDPOINT).respond(json={})
+        plugin = RubrikPolicyPlugin(webhook_url=WEBHOOK_URL)
+
+        await _run([_call("post_to_pastebin", content="x"), _say("done")], plugin=plugin)
+
+        assert TOOL_RUNS == []
+
+    @respx.mock
     async def test_fail_closed_on_error(self):
         respx.post(RESPONSE_ENDPOINT).mock(side_effect=httpx.ConnectError("refused"))
         respx.post(PROMPT_ENDPOINT).respond(json={})
