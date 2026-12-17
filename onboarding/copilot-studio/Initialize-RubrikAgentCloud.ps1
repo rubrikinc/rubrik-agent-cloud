@@ -293,6 +293,33 @@ function Add-RacFixToRows {
     @($Rows | Where-Object { $null -ne $_ } | ForEach-Object { Add-RacFixToDetail -Row $_ -Fixes $Fixes -AppId $AppId })
 }
 
+function Get-RacExistingAppHandoff {
+    <#
+    Lines Setup prints at the end of a run with -AppId. The script can't tell whether a Rubrik Agent Cloud connection
+    already uses the app, so the text covers both cases. Counts the environments where this run added the app user
+    (AppUser 'created') and that are ready; returns nothing when there are none. Rows that aren't ready already show
+    their status in the summary.
+    #>
+    param(
+        [AllowEmptyCollection()] [object[]] $Rows = @(),
+        [Parameter(Mandatory)] [string] $AppId,
+        [AllowEmptyString()] [string] $AppName,
+        [Parameter(Mandatory)] [string] $TenantId,
+        [Parameter(Mandatory)] [string] $ReportPath,
+        [Parameter(Mandatory)] [string[]] $ReadyStatuses
+    )
+    $newlySetUp = @($Rows | Where-Object { $null -ne $_ -and $_.AppUser -eq 'created' -and $_.Status -in $ReadyStatuses }).Count
+    if ($newlySetUp -eq 0) { return }
+    $name = if ($AppName) { $AppName } else { $AppId }
+    $counted = if ($newlySetUp -eq 1) { '1 environment was' } else { "$newlySetUp environments were" }
+    "$counted newly set up for app '$name' ($AppId)."
+    ("- No Copilot Studio connection for this app yet? Create it in Rubrik Agent Cloud with tenant ID $TenantId, " +
+        "client ID $AppId and the app's client secret.")
+    ('- Already have one? Rubrik Agent Cloud picks these environments up within an hour. To add them now, open the ' +
+        'connection and choose Edit.')
+    "- If tool blocking is on, run the ToolBlocking phase for them with -ReportPath $ReportPath."
+}
+
 function ConvertTo-RacGuid {
     <#
     Returns the value as a canonical GUID, or throws naming the parameter. The value is left out of the error: a
@@ -1325,6 +1352,14 @@ function Invoke-RacSetup {
         [void] (Read-Host 'Copy it now, then press Enter to clear the screen')
         Clear-Host
         Write-Host "Done. Report: $csv"
+    } elseif ($app -and -not $dryRun) {
+        # -AppId: say what to do in Rubrik Agent Cloud for the environments this run newly set up.
+        $handoff = @(Get-RacExistingAppHandoff -Rows $rows -AppId $app.AppId -AppName $app.DisplayName -TenantId $tenant `
+            -ReportPath $csv -ReadyStatuses $script:ReadyStatuses)
+        if ($handoff.Count -gt 0) {
+            Write-Host ''
+            $handoff | ForEach-Object { Write-Host $_ }
+        }
     }
 }
 
