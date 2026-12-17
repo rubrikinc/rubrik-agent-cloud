@@ -121,6 +121,51 @@ Describe 'Add-RacFixToDetail' {
     }
 }
 
+Describe 'Get-RacExistingAppHandoff' {
+    BeforeAll {
+        $script:handoffParams = @{
+            AppId         = '00000000-0000-0000-0000-000000000001'
+            AppName       = 'Rubrik Agent Cloud'
+            TenantId      = '00000000-0000-0000-0000-000000000000'
+            ReportPath    = './rac-onboarding-20261111-120000.csv'
+            ReadyStatuses = $script:ReadyStatuses
+        }
+    }
+
+    It 'counts the newly set up environments that are ready and names the app, tenant and report' {
+        $rows = @(
+            [pscustomobject]@{ Status = 'ok'; AppUser = 'created' }
+            [pscustomobject]@{ Status = 'duplicate_role_name'; AppUser = 'created' }
+            [pscustomobject]@{ Status = 'ok'; AppUser = 'present' }
+            [pscustomobject]@{ Status = 'no_dataverse'; AppUser = '' }
+        )
+        $lines = @(Get-RacExistingAppHandoff -Rows $rows @handoffParams)
+        $lines.Count | Should -Be 4
+        $lines[0] | Should -Be "2 environments were newly set up for app 'Rubrik Agent Cloud' (00000000-0000-0000-0000-000000000001)."
+        $lines[1] | Should -BeLike '*tenant ID 00000000-0000-0000-0000-000000000000, client ID 00000000-0000-0000-0000-000000000001 *'
+        $lines[2] | Should -BeLike '*within an hour*choose Edit.'
+        $lines[3] | Should -Be '- If tool blocking is on, run the ToolBlocking phase for them with -ReportPath ./rac-onboarding-20261111-120000.csv.'
+    }
+
+    It 'returns nothing when every environment was already set up' {
+        $rows = @(
+            [pscustomobject]@{ Status = 'ok'; AppUser = 'present' }
+            [pscustomobject]@{ Status = 'duplicate_role_name'; AppUser = 'present' }
+        )
+        @(Get-RacExistingAppHandoff -Rows $rows @handoffParams).Count | Should -Be 0
+    }
+
+    It 'does not count newly set up environments that are not ready' {
+        $rows = @(
+            [pscustomobject]@{ Status = 'ok'; AppUser = 'created' }
+            [pscustomobject]@{ Status = 'app_role_missing'; AppUser = 'created' }
+            [pscustomobject]@{ Status = 'error'; AppUser = 'created' }
+        )
+        @(Get-RacExistingAppHandoff -Rows $rows @handoffParams)[0] | Should -BeLike '1 environment was newly set up *'
+        @(Get-RacExistingAppHandoff -Rows $rows[1..2] @handoffParams).Count | Should -Be 0
+    }
+}
+
 Describe 'ConvertTo-RacGuid' {
     It 'returns the canonical form' {
         ConvertTo-RacGuid -Name AppId -Value '{6F9619FF-8B86-D011-B42D-00C04FC964FF}' | Should -Be '6f9619ff-8b86-d011-b42d-00c04fc964ff'

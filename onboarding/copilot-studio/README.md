@@ -46,6 +46,10 @@ Unblock-File ./Initialize-RubrikAgentCloud.ps1
 
 ## Step 1: Setup (before creating the connection)
 
+Rubrik Agent Cloud can only see the environments this script sets up. If you create the connection in **All** mode,
+every environment set up with this app is monitored, so choose the environments deliberately (see `-Environments` and
+`-ExcludeEnvironments` in Options).
+
 Preview what would change. Nothing is written:
 
 ```powershell
@@ -198,9 +202,17 @@ Full help: `Get-Help ./Initialize-RubrikAgentCloud.ps1 -Full`
 
 ## New environments
 
-The connection doesn't pick up new environments on its own. For new environments, run Setup again with `-AppId` and
-`-Environments`, then add them to Rubrik Agent Cloud. If tool blocking is on, run ToolBlocking again with the new
-Setup report (with `-ConfigureThreatDetection`, or repeat the manual steps for each new environment).
+Rubrik Agent Cloud finds new environments on its own once they are set up for the connection's app. Run Setup again
+for them with the app's client ID:
+
+```powershell
+./Initialize-RubrikAgentCloud.ps1 -Phase Setup -AppId <client ID> -Environments <new environments>
+```
+
+Within an hour, a connection in **All** mode connects them, and a connection in **Specific** mode shows them as new so
+you can select them. To add them right away, open the connection in Rubrik Agent Cloud and choose **Edit**; it lists
+environments live. If tool blocking is on, run ToolBlocking again with the new Setup report (with
+`-ConfigureThreatDetection`, or repeat the manual steps for each new environment).
 
 ## Removing Rubrik Agent Cloud
 

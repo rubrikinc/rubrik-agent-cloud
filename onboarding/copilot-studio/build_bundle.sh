@@ -2,7 +2,7 @@
 # Build the customer bundle for Copilot Studio onboarding:
 #   1. take the managed solution solution/RubrikAgentCloudReader_managed.zip,
 #   2. embed its version and SHA-256 in a copy of Initialize-RubrikAgentCloud.ps1,
-#   3. zip script + solution + README into dist/RubrikAgentCloud-CopilotStudio-<version>.zip and print its SHA-256.
+#   3. zip script + solution + README into dist/RubrikAgentCloud-CopilotStudio-<script version>.zip and print its SHA-256.
 #
 # The managed zip is produced by Dataverse, not by this script: pac can't pack unmanaged source as managed. To change
 # the role, edit solution/RubrikAgentCloudReader, bump <Version> in Other/Solution.xml, then run
@@ -24,6 +24,16 @@ readme_src="$here/README.md"
 source_version() {
     python3 -I -c 'import sys, xml.etree.ElementTree as ET; print(ET.parse(sys.argv[1]).find("SolutionManifest/Version").text)' \
         "$solution_src/Other/Solution.xml"
+}
+
+script_version() {
+    python3 -I - "$script_src" <<'PY'
+import re, sys
+m = re.search(r"^\$script:ScriptVersion = '(\d+\.\d+\.\d+)'$", open(sys.argv[1], encoding="utf-8").read(), re.M)
+if not m:
+    sys.exit(f"ScriptVersion line missing from {sys.argv[1]}")
+print(m.group(1))
+PY
 }
 
 zip_version() {
@@ -61,7 +71,8 @@ if [ "$built" != "$version" ]; then
 fi
 
 dist="$here/dist"
-name="RubrikAgentCloud-CopilotStudio-$version"
+release="$(script_version)"
+name="RubrikAgentCloud-CopilotStudio-$release"
 stage="$dist/$name"
 # Replace the bundle files in place rather than the folder: the folder may hold run reports from testing, and a
 # terminal sitting in it would otherwise be left in a deleted directory.
@@ -84,6 +95,7 @@ cp "$readme_src" "$stage/README.md"
 
 # Zip only the bundle files, never run reports or other local files in the folder.
 (cd "$dist" && zip -qX "$name.zip" "$name/Initialize-RubrikAgentCloud.ps1" "$name/README.md" "$name/RubrikAgentCloudReader_managed.zip")
+echo "script   $release (release tag copilot-studio-onboarding/v$release)"
 echo "solution $version sha256 $solution_hash"
 echo "bundle   $stage.zip"
 echo "bundle   sha256 $(sha256 "$stage.zip")"
