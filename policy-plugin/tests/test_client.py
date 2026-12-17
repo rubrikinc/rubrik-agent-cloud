@@ -667,6 +667,35 @@ class TestClientConfiguration:
     def test_from_env_no_agent_id(self):
         assert RubrikPolicyClient.from_env().agent_id == ""
 
+    @pytest.mark.parametrize(
+        "value,expected",
+        [
+            ("false", False),
+            ("FALSE", False),
+            ("0", False),
+            ("no", False),
+            ("off", False),
+            (" false ", False),
+            ("false\n", False),
+            ("true", True),
+            ("1", True),
+            ("yes", True),
+            ("on", True),
+            ("", True),
+        ],
+    )
+    def test_from_env_fail_open_values(self, value, expected):
+        env = {"RUBRIK_WEBHOOK_URL": WEBHOOK_URL, "RUBRIK_POLICY_FAIL_OPEN": value}
+        with patch.dict("os.environ", env):
+            assert RubrikPolicyClient.from_env().fail_open is expected
+
+    @pytest.mark.parametrize("value", ["flase", "disabled", "2"])
+    def test_from_env_rejects_unknown_fail_open_value(self, value):
+        env = {"RUBRIK_WEBHOOK_URL": WEBHOOK_URL, "RUBRIK_POLICY_FAIL_OPEN": value}
+        with patch.dict("os.environ", env):
+            with pytest.raises(ValueError, match="RUBRIK_POLICY_FAIL_OPEN"):
+                RubrikPolicyClient.from_env()
+
     def test_from_env_raises_without_url(self):
         with pytest.raises(RuntimeError, match="RUBRIK_WEBHOOK_URL must be set"):
             RubrikPolicyClient.from_env()

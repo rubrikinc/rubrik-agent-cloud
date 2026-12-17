@@ -149,7 +149,7 @@ class RubrikPolicyClient:
         if api_key is None:
             api_key = os.getenv(cls._API_KEY_ENV)
         if fail_open is None:
-            fail_open = os.getenv(cls._FAIL_OPEN_ENV, "true").lower() != "false"
+            fail_open = _parse_bool_env(cls._FAIL_OPEN_ENV, default=True)
         if agent_id is None:
             agent_id = os.getenv(cls._AGENT_ID_ENV) or os.getenv(cls._AGENT_ENGINE_ID_ENV, "")
         return cls(
@@ -251,6 +251,23 @@ class RubrikPolicyClient:
                     limits=httpx.Limits(max_connections=10, max_keepalive_connections=5),
                 )
         return client
+
+
+_TRUE_VALUES = frozenset({"true", "1", "yes", "on"})
+_FALSE_VALUES = frozenset({"false", "0", "no", "off"})
+
+
+def _parse_bool_env(name: str, default: bool) -> bool:
+    raw = os.getenv(name, "").strip().lower()
+    if not raw:
+        return default
+    if raw in _TRUE_VALUES:
+        return True
+    if raw in _FALSE_VALUES:
+        return False
+    raise ValueError(
+        f"{name}={os.getenv(name)!r} is not a boolean; use true or false"
+    )
 
 
 # -- format translation (module-level, stateless) ----------------------------

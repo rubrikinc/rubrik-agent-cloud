@@ -67,7 +67,7 @@ All options read configuration from environment variables. `RubrikPolicyPlugin(w
 | `RUBRIK_WEBHOOK_URL` | Yes | Webhook URL from an Agent Cloud LiteLLM connection, `https://webhooks.{domain}/{tenant_short_code}/{webhook_uuid}/` |
 | `RUBRIK_API_KEY` | Yes | API key from the same connection, sent as `Authorization: Bearer`. Supply it from a secret. |
 | `RUBRIK_AGENT_ID` | No | Agent ID that Agent Cloud uses to apply policies scoped to specific agents. Defaults to `GOOGLE_CLOUD_AGENT_ENGINE_ID`, which Vertex AI Agent Runtime sets to the agent's reasoning engine ID. |
-| `RUBRIK_POLICY_FAIL_OPEN` | No | `true` (default): allow activity when the webhook errors or times out (5 s). `false`: block it. |
+| `RUBRIK_POLICY_FAIL_OPEN` | No | `true` (default): allow activity when the webhook errors or times out (5 s). `false`: block it. Also accepts `1`/`yes`/`on` and `0`/`no`/`off`. Any other value is a misconfiguration and raises when the client is built. |
 
 The webhook allows only `POST` to its policy endpoints; `GET` requests, including health checks, return 403.
 
