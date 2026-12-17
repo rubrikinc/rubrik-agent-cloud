@@ -146,6 +146,10 @@ $ErrorActionPreference = 'Stop'
 # Constants. The build replaces the two placeholders with the bundled solution's version and SHA-256.
 # ---------------------------------------------------------------------------------------------------------------
 
+# The script's own version. It names the bundle zip and the release tag (copilot-studio-onboarding/v<version>) and
+# changes independently of the solution's version: bump it for any script or README change, and the solution's
+# version only when the role changes. build_bundle.sh reads it from this line.
+$script:ScriptVersion = '1.1.0'
 $script:SolutionUniqueName = 'RubrikAgentCloudReader'
 $script:SolutionFileName = 'RubrikAgentCloudReader_managed.zip'
 $script:SolutionVersion = '__SOLUTION_VERSION__'
@@ -1330,6 +1334,7 @@ function Invoke-RacSetup {
         "Tenant:           $tenant"
         "App:              $(if ($app) { "$($app.DisplayName) ($($app.AppId))" } else { 'not created (-WhatIf)' })"
         "Secret expires:   $(if ($secretExpiry) { $secretExpiry.ToString('yyyy-MM-dd') } else { 'n/a' })"
+        "Script:           $($script:ScriptVersion)"
         "Solution:         $($script:SolutionUniqueName) $solutionVersion"
         "Environments:     $($rows.Count) in $([int] $elapsed.TotalMinutes) min"
     ) + @($rows | Group-Object Status | Sort-Object Name | ForEach-Object { "  {0,-20} {1}" -f $_.Name, $_.Count })
